@@ -30,7 +30,14 @@
     <h1><a href="{{ url_for('index') }}">My Blog</a></h1>
     <nav>
       <a href="{{ url_for('index') }}">Home</a>
-      <a href="{{ url_for('create_post') }}">New Post</a>
+      {% if session.get('logged_in') %}
+        <a href="{{ url_for('create_post') }}">New Post</a>
+        <form method="POST" action="{{ url_for('logout') }}" style="display:inline;">
+          <button type="submit" style="background:none;border:none;cursor:pointer;color:#555;font-size:1em;padding:0;">Logout</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('login') }}">Login</a>
+      {% endif %}
     </nav>
   </header>
   <main>

@@ -1,8 +1,42 @@
-from flask import Flask, render_template, request, redirect, url_for, abort
+import functools
+from flask import Flask, render_template, request, redirect, url_for, abort, session
 from database import init_db, get_db
 from models import Post
 
 app = Flask(__name__)
+app.secret_key = "change-this-in-production"
+
+ADMIN_USERNAME = "admin"
+ADMIN_PASSWORD = "password"
+
+
+def login_required(view):
+    @functools.wraps(view)
+    def wrapped(*args, **kwargs):
+        if not session.get("logged_in"):
+            return redirect(url_for("login", next=request.path))
+        return view(*args, **kwargs)
+    return wrapped
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    error = None
+    if request.method == "POST":
+        username = request.form["username"]
+        password = request.form["password"]
+        if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
+            session["logged_in"] = True
+            next_url = request.args.get("next") or url_for("index")
+            return redirect(next_url)
+        error = "Invalid username or password."
+    return render_template("login.html", error=error)
+
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    return redirect(url_for("index"))
 
 
 @app.route("/")
@@ -22,6 +56,7 @@ def view_post(post_id):
 
 
 @app.route("/post/new", methods=["GET", "POST"])
+@login_required
 def create_post():
     if request.method == "POST":
         title = request.form["title"].strip()
@@ -36,6 +71,7 @@ def create_post():
 
 
 @app.route("/post/<int:post_id>/edit", methods=["GET", "POST"])
+@login_required
 def edit_post(post_id):
     db = get_db()
     post = Post.get_by_id(db, post_id)
@@ -53,6 +89,7 @@ def edit_post(post_id):
 
 
 @app.route("/post/<int:post_id>/delete", methods=["POST"])
+@login_required
 def delete_post(post_id):
     db = get_db()
     Post.delete(db, post_id)
