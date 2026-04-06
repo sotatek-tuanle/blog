@@ -64,6 +64,7 @@ def not_found(e):
     return render_template("404.html"), 404
 
 
+# running main functions
 if __name__ == "__main__":
     init_db()
     app.run(debug=True)
